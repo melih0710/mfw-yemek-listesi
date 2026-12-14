@@ -189,14 +189,119 @@
     const plan={breakfast:['','','','',''],salads:['','',''],menus:['','','','']};ocrMatches.forEach(item=>{const value=item.matched||'';if(item.lane==='breakfast'&&value){const i=plan.breakfast.findIndex(v=>!v);if(i>=0)plan.breakfast[i]=value}if(item.lane==='salads'){const i=plan.salads.findIndex(v=>!v);if(i>=0&&value)plan.salads[i]=value}if(item.lane==='menus'){const i=plan.menus.findIndex(v=>!v);if(i>=0&&value)plan.menus[i]=value}});plans[selectedDate]=plan;localStorage.setItem(planKey,JSON.stringify(plans));setView('editor');toast('Eşleşmeler düzenleme ekranına aktarıldı.');
   });
 
-  function blockRows(names){const rows=[];for(const name of names){const f=findFood(name);rows.push(f?[f.name,f.gramaj,f.kalori,f.karb,f.protein,f.yag]:[name,'',0,0,0,0])}const totals=rows.reduce((s,r)=>{s[0]+=Number(r[2])||0;s[1]+=Number(r[3])||0;s[2]+=Number(r[4])||0;s[3]+=Number(r[5])||0;return s},[0,0,0,0]);rows.push(['Toplam','',totals[0],totals[1],totals[2],totals[3]]);return rows}
+  function monthInfo(dateText){
+    const date=new Date(dateText+'T12:00:00');
+    const year=date.getFullYear();
+    const month=date.getMonth();
+    const monthNames=['OCAK','ŞUBAT','MART','NİSAN','MAYIS','HAZİRAN','TEMMUZ','AĞUSTOS','EYLÜL','EKİM','KASIM','ARALIK'];
+    const days=new Date(year,month+1,0).getDate();
+    return {year,month,monthName:monthNames[month],days};
+  }
+
+  function formulaFor(referenceColumn,row){
+    const referenceEnd=foods.length+1;
+    return `IFERROR(INDEX('TOPLU YEMEK KALORİ LİSTESİ'!$${referenceColumn}$2:$${referenceColumn}$${referenceEnd},MATCH($A${row},'TOPLU YEMEK KALORİ LİSTESİ'!$A$2:$A$${referenceEnd},0)),"")`;
+  }
+
+  function addDailyBlock(aoa,formulaCells,dayDate,plan,kind){
+    const dateRow=aoa.length+1;
+    aoa.push([kind==='breakfast'?'KAHVALTI':'4 ÇEŞİT MENÜ + 3 ÇEŞİT SALATA BARI','','','','','']);
+    aoa.push([dayDate,'GRAMAJ','KALORİ','KARBONHİDRAT (gr)','PROTEİN (gr)','YAĞ (gr)']);
+
+    let names=[];
+    if(kind==='breakfast') names=[...(plan?.breakfast||[])];
+    else names=[...(plan?.menus||[]),...(plan?.salads||[])];
+
+    const firstDataRow=aoa.length+1;
+    names=names.filter(Boolean);
+    if(!names.length){
+      aoa.push(['','','0','0','0','0']);
+    }else{
+      names.forEach(name=>{
+        const food=findFood(name);
+        const rowNumber=aoa.length+1;
+        aoa.push([name,'','', '', '', '']);
+        formulaCells.push({row:rowNumber,kind:'food',name,food});
+      });
+    }
+
+    const totalRow=aoa.length+1;
+    aoa.push(['Toplam','',null,null,null,null]);
+    formulaCells.push({row:totalRow,kind:'total',first:firstDataRow,last:totalRow-1});
+  }
 
   $('#exportBtn').addEventListener('click',()=>{
     if(typeof XLSX==='undefined')return toast('Excel kütüphanesi yüklenemedi.');
-    const plan=ensurePlan();const wb=XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['VERİLER','GRAMAJ','KALORİ','KARBONHİDRAT (gr)','PROTEİN (gr)','YAĞ (gr)'],...foods.map(f=>[f.name,f.gramaj,f.kalori,f.karb,f.protein,f.yag])]),'TOPLU YEMEK KALORİ LİSTESİ');
-    const aoa=[['ÇABASAN TEKSTİL YEMEK LİSTESİ','',`Tarih: ${selectedDate}`,'','',''],[],['KAHVALTI','GRAMAJ','KALORİ','KARBONHİDRAT (gr)','PROTEİN (gr)','YAĞ (gr)'],...blockRows(plan.breakfast),[],['3 ÇEŞİT SALATA BARİ','GRAMAJ','KALORİ','KARBONHİDRAT (gr)','PROTEİN (gr)','YAĞ (gr)'],...blockRows(plan.salads),[],['4 ÇEŞİT MENÜ','GRAMAJ','KALORİ','KARBONHİDRAT (gr)','PROTEİN (gr)','YAĞ (gr)'],...blockRows(plan.menus)];
-    const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=aoa[0].map(()=>({wch:24}));XLSX.utils.book_append_sheet(wb,ws,selectedDate.replace(/-/g,''));XLSX.writeFile(wb,`Çabasan_${selectedDate}_Yemek_Listesi.xlsx`);toast('Excel dosyası indirildi.');
+
+    const info=monthInfo(selectedDate);
+    const wb=XLSX.utils.book_new();
+
+    const referenceAoa=[['VERİLER','GRAMAJ','KALORİ','KARBONHİDRAT (gr)','PROTEİN (gr)','YAĞ (gr)'],...foods.map(f=>[f.name,f.gramaj,f.kalori,f.karb,f.protein,f.yag])];
+    const referenceWs=XLSX.utils.aoa_to_sheet(referenceAoa);
+    referenceWs['!cols']=[{wch:34},{wch:14},{wch:12},{wch:20},{wch:16},{wch:12}];
+    // Referans sekmesi çalışma kitabı ile aynı hiyerarşide son sırada eklenir.
+
+    const monthSheetName=`${info.monthName}${info.year}`;
+    const breakfastSheetName=`KAHVALTI ${info.monthName} ${info.year}`;
+
+    const mainAoa=[['ÇABASAN TEKSTİL YEMEK LİSTESİ','','','','',''],['','','','','','']];
+    const mainFormulaCells=[];
+    const breakfastAoa=[['ÇABASAN TEKSTİL KAHVALTI LİSTESİ','','','','',''],['','','','','','']];
+    const breakfastFormulaCells=[];
+
+    for(let day=1;day<=info.days;day++){
+      const dayDate=`${info.year}-${String(info.month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+      const plan=plans[dayDate];
+      addDailyBlock(mainAoa,mainFormulaCells,dayDate,{menus:plan?.menus||[],salads:plan?.salads||[]},'menu');
+      addDailyBlock(breakfastAoa,breakfastFormulaCells,dayDate,{breakfast:plan?.breakfast||[]},'breakfast');
+    }
+
+    const mainWs=XLSX.utils.aoa_to_sheet(mainAoa);
+    const breakfastWs=XLSX.utils.aoa_to_sheet(breakfastAoa);
+
+    mainWs['!cols']=breakfastWs['!cols']= [{wch:34},{wch:14},{wch:12},{wch:20},{wch:16},{wch:12}];
+
+    for(const item of mainFormulaCells){
+      if(item.kind==='food'){
+        const nameCell=XLSX.utils.encode_cell({r:item.row-1,c:0});
+        if(item.food){
+          const refs=[['B','gramaj'],['C','kalori'],['D','karb'],['E','protein'],['F','yag']];
+          refs.forEach(([col,key])=>{
+            mainWs[`${col}${item.row}`]={t:key==='gramaj'?'s':'n',v:item.food[key],f:`=${formulaFor(col,item.row)}`};
+          });
+          mainWs[nameCell]={t:'s',v:item.name};
+        }
+      }else{
+        ['C','D','E','F'].forEach(col=>{
+          const cellRef=`${col}${item.row}`;
+          mainWs[cellRef]={t:'n',f:`=SUM(${col}${item.first}:${col}${item.last})`,v:0};
+        });
+        mainWs[`B${item.row}`]={t:'s',v:''};
+      }
+    }
+
+    for(const item of breakfastFormulaCells){
+      if(item.kind==='food'){
+        const food=findFood(item.name);
+        if(food){
+          const refs=[['B','gramaj'],['C','kalori'],['D','karb'],['E','protein'],['F','yag']];
+          refs.forEach(([col,key])=>{
+            const referenceColumn={B:'B',C:'C',D:'D',E:'E',F:'F'}[col];
+            breakfastWs[`${col}${item.row}`]={t:key==='gramaj'?'s':'n',v:food[key],f:`=${formulaFor(referenceColumn,item.row)}`};
+          });
+        }
+      }else{
+        ['C','D','E','F'].forEach(col=>{
+          breakfastWs[`${col}${item.row}`]={t:'n',f:`=SUM(${col}${item.first}:${col}${item.last})`,v:0};
+        });
+      }
+    }
+
+    XLSX.utils.book_append_sheet(wb,mainWs,monthSheetName);
+    XLSX.utils.book_append_sheet(wb,breakfastWs,breakfastSheetName);
+    XLSX.utils.book_append_sheet(wb,referenceWs,'TOPLU YEMEK KALORİ LİSTESİ');
+    XLSX.writeFile(wb,`Çabasan_${info.monthName}_${info.year}_Yemek_Listesi.xlsx`);
+    toast(`${info.days} günlük ${info.monthName} listesi indirildi.`);
   });
 
   function copyText(){const plan=ensurePlan();const format=(title,names)=>`${title}\n${names.filter(Boolean).map(n=>{const f=findFood(n);return f?`• ${f.name} - ${f.kalori} kcal`:''}).filter(Boolean).join('\n')}`;const text=`ÇABASAN TEKSTİL\n${selectedDate}\n\n${format('KAHVALTI',plan.breakfast)}\n\n${format('SALATA BARİ',plan.salads)}\n\n${format('MENÜ',plan.menus)}`;navigator.clipboard?.writeText(text).then(()=>toast('Pano metni kopyalandı.')).catch(()=>toast('Pano erişimi engellendi.'))}
