@@ -66,7 +66,7 @@
 
   function findFood(name){return foods.find(f=>normalize(f.name)===normalize(name))}
 
-  function ensurePlan(){if(!plans[selectedDate])plans[selectedDate]={breakfast:[],salads:['','',''],menus:['','','','']};return plans[selectedDate]}
+  function ensurePlan(){if(!plans[selectedDate])plans[selectedDate]={breakfast:['','','','',''],salads:['','',''],menus:['','','','']};const plan=plans[selectedDate];if(!plan.breakfast)plan.breakfast=['','','','',''];while(plan.breakfast.length<5)plan.breakfast.push('');return plan}
   function removeEmpty(list){return list.filter(v=>v)}
 
   function renderSlot(group,index,label,dataval){
@@ -81,10 +81,11 @@
     $('#datePicker').textContent=dateParts.toLocaleDateString('tr-TR',{day:'2-digit',month:'long',year:'numeric'}).toUpperCase();
     $('#datePicker').setAttribute('aria-label',`Seçili tarih: ${dateParts.toLocaleDateString('tr-TR',{day:'2-digit',month:'long',year:'numeric'})}`);
     const plan=ensurePlan();
-    if(!plan.breakfast)plan.breakfast=[];
+    if(!plan.breakfast)plan.breakfast=['','','','',''];
     if(!plan.salads)plan.salads=['','',''];
     if(!plan.menus)plan.menus=['','','',''];
-    $('#breakfastSlots').innerHTML=(plan.breakfast.length?plan.breakfast:['']).map((v,i)=>renderSlot('breakfast',i,`Kahvaltı Kalemi ${i+1}`,v)).join('');
+    while(plan.breakfast.length<5)plan.breakfast.push('');
+    $('#breakfastSlots').innerHTML=plan.breakfast.map((v,i)=>renderSlot('breakfast',i,`Kahvaltı Kalemi ${i+1}`,v)).join('');
     $('#saladSlots').innerHTML=plan.salads.map((v,i)=>renderSlot('salads',i,`Salata Barı ${i+1}`,v)).join('');
     $('#menuSlots').innerHTML=plan.menus.map((v,i)=>renderSlot('menus',i,`Menü Kalemi ${i+1}`,v)).join('');
     updateSlotValues();
@@ -185,7 +186,7 @@
   document.addEventListener('change',event=>{if(event.target.matches('.matched-food')){const item=ocrMatches[Number(event.target.dataset.matchIndex)];item.matched=event.target.value;item.status=item.matched?'Manuel Seçildi':'Eşleşmedi';}if(event.target.matches('.lane-select')){ocrMatches[Number(event.target.dataset.matchIndex)].lane=event.target.value;renderMatches();}});
 
   $('#confirmMatches').addEventListener('click',()=>{
-    const plan={breakfast:[],salads:['','',''],menus:['','','','']};ocrMatches.forEach(item=>{const value=item.matched||'';if(item.lane==='breakfast'&&value)plan.breakfast.push(value);if(item.lane==='salads'){const i=plan.salads.findIndex(v=>!v);if(i>=0&&value)plan.salads[i]=value}if(item.lane==='menus'){const i=plan.menus.findIndex(v=>!v);if(i>=0&&value)plan.menus[i]=value}});plans[selectedDate]=plan;localStorage.setItem(planKey,JSON.stringify(plans));setView('editor');toast('Eşleşmeler düzenleme ekranına aktarıldı.');
+    const plan={breakfast:['','','','',''],salads:['','',''],menus:['','','','']};ocrMatches.forEach(item=>{const value=item.matched||'';if(item.lane==='breakfast'&&value){const i=plan.breakfast.findIndex(v=>!v);if(i>=0)plan.breakfast[i]=value}if(item.lane==='salads'){const i=plan.salads.findIndex(v=>!v);if(i>=0&&value)plan.salads[i]=value}if(item.lane==='menus'){const i=plan.menus.findIndex(v=>!v);if(i>=0&&value)plan.menus[i]=value}});plans[selectedDate]=plan;localStorage.setItem(planKey,JSON.stringify(plans));setView('editor');toast('Eşleşmeler düzenleme ekranına aktarıldı.');
   });
 
   function blockRows(names){const rows=[];for(const name of names){const f=findFood(name);rows.push(f?[f.name,f.gramaj,f.kalori,f.karb,f.protein,f.yag]:[name,'',0,0,0,0])}const totals=rows.reduce((s,r)=>{s[0]+=Number(r[2])||0;s[1]+=Number(r[3])||0;s[2]+=Number(r[4])||0;s[3]+=Number(r[5])||0;return s},[0,0,0,0]);rows.push(['Toplam','',totals[0],totals[1],totals[2],totals[3]]);return rows}
