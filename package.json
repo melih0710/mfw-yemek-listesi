@@ -1,0 +1,11 @@
+{
+  "name": "cabasan-yemek-yonetim",
+  "private": true,
+  "scripts": {
+    "build-master": "node build-master.cjs",
+    "start": "npx --yes vite --host 0.0.0.0"
+  },
+  "dependencies": {
+    "xlsx": "^0.18.5"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Çabasan Tekstil Yemek Yönetimi",
+  "short_name": "Çabasan Menü",
+  "description": "Yemek listesi, OCR eşleştirme ve kalori yönetimi",
+  "lang": "tr",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#17191b",
+  "theme_color": "#17191b",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

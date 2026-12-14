@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#17191b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <title>Çabasan Tekstil Yemek Listesi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <button class="brand" data-view="home" aria-label="Ana sayfa">
+        <span class="brand-mark">Ç</span>
+        <span><strong>ÇABASAN</strong><small>TEKSTİL</small></span>
+      </button>
+      <nav>
+        <button class="nav-item active" data-view="home"><span>⌂</span><b>Ana Sayfa</b></button>
+        <button class="nav-item" data-view="editor"><span>◫</span><b>Liste Düzenle</b></button>
+        <button class="nav-item" data-view="database"><span>▦</span><b>Kalori Veritabanı</b></button>
+      </nav>
+      <div class="sidebar-status"><i></i><span>VERİTABANI ÇEVRİMDIŞI</span><strong id="recordCount">209</strong></div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div><span class="eyebrow">MFW HUB / ÇABASAN TEKSTİL</span><h1 id="pageTitle">Yemek Yönetim Merkezi</h1></div>
+        <div class="top-actions">
+          <button class="icon-btn" id="printBtn" title="Yazdır">▣</button>
+          <button class="icon-btn" id="copyBtn" title="Panoya kopyala">⧉</button>
+        </div>
+      </header>
+
+      <section id="homeView" class="view active">
+        <div class="hero">
+          <div class="hero-copy">
+            <span class="status-pill">GÜNLÜK PLANLAMA</span>
+            <h2>Menüyü <em>tek merkezden</em> yönet.</h2>
+            <p>OCR ile oku, otomatik eşleştir, dakikalar içinde yayınlanabilir Excel ve pano çıktısı hazırla.</p>
+            <div class="hero-actions">
+              <button class="primary-btn" data-view="create"><span>＋</span> Yemek Listesi Oluştur</button>
+              <button class="secondary-btn" data-view="database">209 Kalemlik Veritabanı</button>
+            </div>
+          </div>
+          <div class="hero-visual">
+            <div class="menu-card">
+              <div class="menu-card-head"><span>GÜNLÜK MENÜ</span><strong id="heroDate">14 ARALIK</strong></div>
+              <div class="menu-lines"><i></i><i></i><i></i><i></i></div>
+              <div class="menu-stats"><span><b id="heroCalories">0</b> kcal</span><span><b>4</b> menü</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="quick-grid">
+          <button class="quick-card" data-view="create"><span class="quick-icon">◫</span><div><small>HIZLI BAŞLAT</small><strong>Yeni liste oluştur</strong></div><b>›</b></button>
+          <button class="quick-card" data-view="database"><span class="quick-icon">▦</span><div><small>VERİ KAYNAĞI</small><strong>Kalori veritabanı</strong></div><b>›</b></button>
+        </div>
+      </section>
+
+      <section id="createView" class="view">
+        <div class="section-heading"><div><span class="eyebrow">YENİ LİSTE</span><h2>Nasıl başlayalım?</h2></div><button class="back-btn" data-view="home">← Ana sayfa</button></div>
+        <div class="choice-grid">
+          <button class="choice-card" data-view="ocr"><span class="choice-index">01</span><div class="choice-art">⌁</div><h3>Fotoğraf / PDF / Metinden Oku</h3><p>Tesseract OCR ve akıllı eşleştirme ile kağıdı doğrudan düzenleme ekranına taşı.</p><b>Okumayı başlat →</b></button>
+          <button class="choice-card" data-view="editor"><span class="choice-index">02</span><div class="choice-art">▤</div><h3>Manuel Seçim Stüdyosu</h3><p>Tarihi, kahvaltıyı, salataları ve dört çeşit menüyü tek ekranda tamamla.</p><b>Düzenlemeyi aç →</b></button>
+        </div>
+      </section>
+
+      <section id="ocrView" class="view">
+        <div class="section-heading"><div><span class="eyebrow">AKILLI OKUMA</span><h2>Belgeyi tara ve eşleştir</h2></div><button class="back-btn" data-view="create">← Seçenekler</button></div>
+        <div class="ocr-layout">
+          <div class="ocr-panel">
+            <div class="dropzone" id="dropzone"><input type="file" id="ocrFiles" accept="image/*,.pdf" multiple hidden><span>＋</span><strong>Dosyaları buraya bırak</strong><small>Fotoğraf, görsel veya PDF</small><button class="secondary-btn" id="browseBtn">Dosya seç</button></div>
+            <label class="textarea-label">Ham metin<textarea id="rawText" placeholder="Metni yapıştırın veya OCR ile çıkarın..."></textarea></label>
+            <button class="primary-btn full" id="matchBtn">Akıllı eşleştirme çalıştır</button>
+            <div class="ocr-progress" id="ocrProgress"><span></span></div>
+          </div>
+          <div class="match-panel">
+            <div class="match-head"><strong>Eşleşme sonucu</strong><span id="matchCount">0 kalem</span></div>
+            <div class="match-lanes">
+              <div class="lane"><h3>Kahvaltı <span id="breakfastCount">0</span></h3><div id="breakfastMatches"></div></div>
+              <div class="lane"><h3>3 Çeşit Salata <span id="saladCount">0</span></h3><div id="saladMatches"></div></div>
+              <div class="lane"><h3>4 Çeşit Menü <span id="menuCount">0</span></h3><div id="menuMatches"></div></div>
+            </div>
+            <button class="primary-btn full" id="confirmMatches">Eşleşmeleri Onayla ve Düzenleme Ekranına Aktar</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="editorView" class="view">
+        <div class="editor-toolbar">
+          <div><span class="eyebrow">TARİH VE YUVALAR</span><h2>Liste Düzenleme Stüdyosu</h2></div>
+          <div class="date-controls">
+            <button class="icon-btn" id="prevDay">‹</button>
+            <button type="button" class="date-picker-btn" id="datePicker">14 ARALIK 2026</button>
+            <button class="icon-btn" id="nextDay">›</button>
+            <button class="icon-btn" id="monthBtn">▦</button>
+          </div>
+          <button class="primary-btn" id="exportBtn">Excel'i İndir</button>
+        </div>
+        <div class="summary-grid">
+          <div class="summary-card"><small>TOPLAM KALORİ</small><strong id="sumCalories">0</strong><span>kcal</span></div>
+          <div class="summary-card"><small>KARBONHİDRAT</small><strong id="sumCarb">0</strong><span>gr</span></div>
+          <div class="summary-card"><small>PROTEİN</small><strong id="sumProtein">0</strong><span>gr</span></div>
+          <div class="summary-card"><small>YAĞ</small><strong id="sumFat">0</strong><span>gr</span></div>
+        </div>
+        <div class="slot-grid">
+          <div class="slot-column"><div class="slot-head"><span>01</span><h3>Kahvaltı</h3></div><div id="breakfastSlots"></div><button class="add-slot" data-slot-group="breakfast">＋ Kalem ekle</button></div>
+          <div class="slot-column"><div class="slot-head"><span>02</span><h3>3 Çeşit Salata Barı</h3></div><div id="saladSlots"></div></div>
+          <div class="slot-column"><div class="slot-head"><span>03</span><h3>4 Çeşit Menü</h3></div><div id="menuSlots"></div></div>
+        </div>
+      </section>
+
+      <section id="databaseView" class="view">
+        <div class="section-heading"><div><span class="eyebrow">REFERANS VERİ</span><h2>Kalori Veritabanı</h2></div><button class="back-btn" data-view="home">← Ana sayfa</button></div>
+        <div class="database-toolbar"><input id="databaseSearch" placeholder="Yemek ara..."><button class="primary-btn" id="newFoodBtn">＋ Yeni Yemek</button></div>
+        <div class="database-table-wrap"><table><thead><tr><th>Yemek</th><th>Gramaj</th><th>Kalori</th><th>Karb.</th><th>Protein</th><th>Yağ</th></tr></thead><tbody id="databaseBody"></tbody></table></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal" id="foodModal"><div class="modal-card"><button class="modal-close" data-close-modal>×</button><span class="eyebrow">YENİ KAYIT</span><h2>Yemek ekle</h2><div class="form-grid"><label>Yemek adı<input id="newFoodName"></label><label>Gramaj<input id="newFoodGram" placeholder="200 gr"></label><label>Kalori<input id="newFoodCalories" type="number"></label><label>Karb. (gr)<input id="newFoodCarb" type="number" step="0.01"></label><label>Protein (gr)<input id="newFoodProtein" type="number" step="0.01"></label><label>Yağ (gr)<input id="newFoodFat" type="number" step="0.01"></label></div><button class="primary-btn full" id="saveFoodBtn">Veritabanına ekle</button></div></div>
+  <div class="modal" id="monthModal"><div class="modal-card month-card"><button class="modal-close" data-close-modal>×</button><span class="eyebrow">AYLIK YÖNETİM</span><h2 id="monthTitle"></h2><div class="month-grid" id="monthGrid"></div></div></div>
+  <div class="toast" id="toast"></div>
+
+  <script src="master-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
